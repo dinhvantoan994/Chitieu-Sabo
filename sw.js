@@ -1,4 +1,4 @@
-const CACHE = 'chitieu-sabo-v1';
+const CACHE = 'chitieu-sabo-v2';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.json'])));
   self.skipWaiting();
