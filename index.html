@@ -106,7 +106,8 @@ const $=s=>document.querySelector(s);
 const COLORS=['#8f8f9a','#c4a68a','#b48fa6','#c4b86a','#b0907a','#8a9bb5','#8f7fb5','#7fb59a'];
 const ICONS={'nhà cửa':'🏠','ăn uống':'🍜','mua sắm':'🛍️','điện nước':'💡','cà phê':'☕','xăng xe':'⛽','giải trí':'🎟️','đi chợ':'🛒','thể thao':'🏸','quà & hiếu hỉ':'🎁','sức khỏe & làm đẹp':'💆','lương':'💼'};
 const DEF_CATS=['Ăn uống','Cà phê','Đi chợ','Xăng xe','Nhà cửa','Điện nước','Mua sắm','Giải trí','Thể thao','Quà & hiếu hỉ','Sức khỏe & làm đẹp','Khác','Lương'];
-let cfg=JSON.parse(localStorage.getItem('cfg')||'null'),rows=[],selMonth=null,mode='Chi',addType='Chi';
+const DEF_CFG={url:'https://script.google.com/macros/s/AKfycbwlqQ3hLcU8jWwnTlD1o0kZIscubONyqfm92p8Lu-A6t13oJwKhKAMGYaIyKpURoNBS6Q/exec',key:'2510'};
+let cfg=JSON.parse(localStorage.getItem('cfg')||'null')||DEF_CFG,rows=[],selMonth=null,mode='Chi',addType='Chi';
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dec=x=>x.toFixed(2).replace(/\.?0+$/,'').replace('.',',');
