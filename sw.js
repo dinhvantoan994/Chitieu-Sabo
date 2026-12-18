@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chitieu-sabo-v3';
+const CACHE_NAME = 'chitieu-sabo-v4';
 const CORE_ASSETS = [
   './',
   './index.html'
