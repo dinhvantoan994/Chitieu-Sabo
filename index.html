@@ -3,177 +3,392 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
   <title>Chi tiêu Sabo</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 20px auto; padding: 0 16px; color: #1f2937; }
-    .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-    select, input, button { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
-    button { cursor: pointer; background: #2563eb; color: #fff; border: none; }
-    button.secondary { background: #6b7280; }
-    button.danger { background: #dc2626; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; background: #f9fafb; }
-    .card .label { font-size: 12px; color: #6b7280; }
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0;
+      --text: #0f172a; --muted: #64748b; --primary: #2563eb; --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 960px; margin: 20px auto; padding: 0 16px 40px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .topbar h1 { font-size: 22px; margin: 0; }
+    .month-box { display: flex; align-items: center; gap: 8px; }
+    .status { font-size: 12px; color: var(--muted); margin-bottom: 12px; min-height: 18px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .card .label { font-size: 12px; color: var(--muted); }
     .card .value { font-size: 18px; font-weight: 700; margin-top: 4px; }
-    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 20px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .field-combo { display: flex; gap: 6px; }
+    .field-combo select { flex: 1 1 55%; min-width: 0; }
+    .field-combo input { flex: 1 1 45%; min-width: 0; }
+    input, select, button { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
+    button { background: var(--primary); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #475569; }
+    button.danger { background: var(--danger); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .form-actions { display: flex; gap: 8px; align-items: center; }
+    .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px; text-align: left; }
-    th { background: #f3f4f6; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f1f5f9; font-weight: 600; }
     .right { text-align: right; }
+    .actions { display: flex; gap: 6px; }
+    .actions button { padding: 5px 9px; font-size: 12px; }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h2>Quản lý Chi tiêu</h2>
-    <div>
-      <label for="monthSelect">Xem tháng: </label>
-      <select id="monthSelect"></select>
+  <div class="wrap">
+    <div class="topbar">
+      <h1>Chi tiêu Sabo</h1>
+      <div class="month-box">
+        <label for="monthSelect">Xem tháng:</label>
+        <select id="monthSelect"></select>
+        <button type="button" class="secondary" id="refreshBtn">Tải lại</button>
+      </div>
+    </div>
+
+    <div class="status" id="statusText"></div>
+
+    <div class="cards">
+      <div class="card"><div class="label">Tổng thu</div><div class="value" id="sumIn">0 đ</div></div>
+      <div class="card"><div class="label">Tổng chi</div><div class="value" id="sumOut">0 đ</div></div>
+      <div class="card"><div class="label">Thiết yếu</div><div class="value" id="sumEssential">0 đ</div></div>
+      <div class="card"><div class="label">Không thiết yếu</div><div class="value" id="sumNonEssential">0 đ</div></div>
+    </div>
+
+    <div class="panel">
+      <form id="txForm">
+        <input type="hidden" id="editRowNumber" />
+
+        <!-- Ngày: dropdown nhanh + ô nhập tay -->
+        <div class="field-combo">
+          <select id="datePreset" aria-label="Chọn nhanh ngày">
+            <option value="">-- Ngày --</option>
+          </select>
+          <input type="text" id="date" placeholder="dd/MM" required />
+        </div>
+
+        <select id="type" aria-label="Loại">
+          <option value="Chi">Chi</option>
+          <option value="Thu">Thu</option>
+        </select>
+
+        <!-- Danh mục: dropdown chuẩn + ô nhập tay -->
+        <div class="field-combo">
+          <select id="categorySelect" aria-label="Chọn danh mục">
+            <option value="Ăn uống">Ăn uống</option>
+            <option value="Cà phê">Cà phê</option>
+            <option value="Đi chợ">Đi chợ</option>
+            <option value="Xăng xe">Xăng xe</option>
+            <option value="Nhà cửa">Nhà cửa</option>
+            <option value="Điện nước">Điện nước</option>
+            <option value="Mua sắm">Mua sắm</option>
+            <option value="Giải trí">Giải trí</option>
+            <option value="Thể thao">Thể thao</option>
+            <option value="Quà & hiếu hỉ">Quà & hiếu hỉ</option>
+            <option value="Sức khỏe & làm đẹp">Sức khỏe & làm đẹp</option>
+            <option value="Khác">Khác</option>
+            <option value="__custom__">Nhập tay...</option>
+          </select>
+          <input type="text" id="categoryCustom" placeholder="Danh mục khác" style="display:none;" />
+        </div>
+
+        <!-- Số tiền: dropdown mệnh giá + ô nhập số -->
+        <div class="field-combo">
+          <select id="amountPreset" aria-label="Chọn mệnh giá">
+            <option value="">Mệnh giá</option>
+            <option value="20000">20.000</option>
+            <option value="30000">30.000</option>
+            <option value="50000">50.000</option>
+            <option value="100000">100.000</option>
+            <option value="150000">150.000</option>
+            <option value="200000">200.000</option>
+            <option value="300000">300.000</option>
+            <option value="500000">500.000</option>
+            <option value="1000000">1.000.000</option>
+          </select>
+          <input type="number" id="amount" placeholder="Số tiền" min="0" required />
+        </div>
+
+        <select id="group" aria-label="Nhóm">
+          <option value="Thiết yếu">Thiết yếu</option>
+          <option value="Không thiết yếu">Không thiết yếu</option>
+        </select>
+
+        <input type="text" id="note" placeholder="Ghi chú" />
+
+        <div class="form-actions">
+          <button type="submit" id="submitBtn">Thêm</button>
+          <button type="button" class="secondary" id="cancelBtn" style="display:none;">Hủy</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ngày</th>
+            <th>Loại</th>
+            <th>Danh mục</th>
+            <th class="right">Số tiền</th>
+            <th>Nhóm</th>
+            <th>Ghi chú</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="txBody"></tbody>
+      </table>
     </div>
   </div>
 
-  <div class="cards">
-    <div class="card"><div class="label">Tổng thu</div><div class="value" id="sumIn">0 đ</div></div>
-    <div class="card"><div class="label">Tổng chi</div><div class="value" id="sumOut">0 đ</div></div>
-    <div class="card"><div class="label">Thiết yếu</div><div class="value" id="sumEssential">0 đ</div></div>
-    <div class="card"><div class="label">Không thiết yếu</div><div class="value" id="sumNonEssential">0 đ</div></div>
-  </div>
-
-  <form id="txForm">
-    <input type="hidden" id="editRowNumber" />
-    <input type="text" id="date" placeholder="Ngày (vd: 18/12)" required />
-    <select id="type">
-      <option value="Chi">Chi</option>
-      <option value="Thu">Thu</option>
-    </select>
-    <input type="text" id="category" placeholder="Danh mục" required />
-    <input type="number" id="amount" placeholder="Số tiền" required />
-    <select id="group">
-      <option value="Thiết yếu">Thiết yếu</option>
-      <option value="Không thiết yếu">Không thiết yếu</option>
-    </select>
-    <input type="text" id="note" placeholder="Ghi chú" />
-    <button type="submit" id="submitBtn">Thêm</button>
-    <button type="button" class="secondary" id="cancelEditBtn" style="display:none;">Hủy</button>
-  </form>
-
-  <table>
-    <thead>
-      <tr>
-        <th>Ngày</th>
-        <th>Loại</th>
-        <th>Danh mục</th>
-        <th class="right">Số tiền</th>
-        <th>Nhóm</th>
-        <th>Ghi chú</th>
-        <th>Thao tác</th>
-      </tr>
-    </thead>
-    <tbody id="txBody"></tbody>
-  </table>
-
   <script>
-    const WEB_APP_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
-    let currentMonth = '';
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx9ozekvE9YSrsYQ4rgcTDskJ3fWVdfn_AKFlA2-8opSP6jPVbduDXqjzdConY6Kt4O0w/exec';
+    const STORAGE_MONTH_KEY = 'chitieu_sabo_selected_month';
+    const DEFAULT_GROUP_BY_CATEGORY = {
+      'Ăn uống': 'Thiết yếu',
+      'Cà phê': 'Thiết yếu',
+      'Đi chợ': 'Thiết yếu',
+      'Xăng xe': 'Thiết yếu',
+      'Nhà cửa': 'Thiết yếu',
+      'Điện nước': 'Thiết yếu',
+      'Sức khỏe & làm đẹp': 'Thiết yếu',
+      'Mua sắm': 'Không thiết yếu',
+      'Giải trí': 'Không thiết yếu',
+      'Thể thao': 'Không thiết yếu',
+      'Quà & hiếu hỉ': 'Không thiết yếu',
+      'Khác': 'Không thiết yếu'
+    };
 
-    const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' đ';
+    let activeMonth = localStorage.getItem(STORAGE_MONTH_KEY) || '';
+    let latestRows = [];
 
-    async function loadMonth(month = '') {
-      const url = month ? `${WEB_APP_URL}?month=${encodeURIComponent(month)}` : WEB_APP_URL;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (!data.ok) return alert(data.error || 'Lỗi tải dữ liệu');
+    const fmt = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' đ';
+    const setStatus = (msg) => { document.getElementById('statusText').textContent = msg; };
+    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
 
-      currentMonth = data.selectedMonth;
-      renderMonthOptions(data.availableMonths, data.selectedMonth);
-      document.getElementById('sumIn').textContent = fmt(data.summary.totalIn);
-      document.getElementById('sumOut').textContent = fmt(data.summary.totalOut);
-      document.getElementById('sumEssential').textContent = fmt(data.summary.essential);
-      document.getElementById('sumNonEssential').textContent = fmt(data.summary.nonEssential);
-      renderRows(data.rows);
+    function initDatePresets() {
+      const sel = document.getElementById('datePreset');
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const monthStr = pad(now.getMonth() + 1);
+      const todayStr = `${pad(now.getDate())}/${monthStr}`;
+
+      const yest = new Date(now.getTime() - 86400000);
+      const yestStr = `${pad(yest.getDate())}/${pad(yest.getMonth() + 1)}`;
+
+      const opts = [
+        `<option value="${todayStr}">Hôm nay (${todayStr})</option>`,
+        `<option value="${yestStr}">Hôm qua (${yestStr})</option>`
+      ];
+      for (let d = 1; d <= 31; d++) {
+        const val = `${pad(d)}/${monthStr}`;
+        opts.push(`<option value="${val}">${val}</option>`);
+      }
+      sel.innerHTML = '<option value="">-- Ngày --</option>' + opts.join('');
+      if (!document.getElementById('date').value) {
+        document.getElementById('date').value = todayStr;
+        sel.value = todayStr;
+      }
     }
 
-    function renderMonthOptions(months, selected) {
-      const sel = document.getElementById('monthSelect');
-      sel.innerHTML = months.map(m =>
-        `<option value="${m}" ${m === selected ? 'selected' : ''}>Tháng ${m}</option>`
-      ).join('');
+    function getCategoryValue() {
+      const sel = document.getElementById('categorySelect');
+      if (sel.value === '__custom__') {
+        return document.getElementById('categoryCustom').value.trim() || 'Khác';
+      }
+      return sel.value;
+    }
+
+    function setCategoryValue(val) {
+      const sel = document.getElementById('categorySelect');
+      const custom = document.getElementById('categoryCustom');
+      const exists = Array.from(sel.options).some((o) => o.value === val);
+      if (exists) {
+        sel.value = val;
+        custom.style.display = 'none';
+        custom.value = '';
+      } else {
+        sel.value = '__custom__';
+        custom.style.display = 'block';
+        custom.value = val || '';
+      }
+    }
+
+    async function apiGet(month) {
+      const url = month ? `${WEB_APP_URL}?month=${encodeURIComponent(month)}` : WEB_APP_URL;
+      const res = await fetch(url, { cache: 'no-store' });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Không tải được dữ liệu');
+      return data;
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Thao tác thất bại');
+      return data;
+    }
+
+    async function loadMonth(month = '') {
+      setStatus('Đang tải dữ liệu...');
+      try {
+        const data = await apiGet(month);
+        activeMonth = data.selectedMonth;
+        localStorage.setItem(STORAGE_MONTH_KEY, activeMonth);
+
+        const sel = document.getElementById('monthSelect');
+        const months = data.availableMonths || [activeMonth];
+        sel.innerHTML = months.map((m) =>
+          `<option value="${escapeHtml(m)}" ${m === activeMonth ? 'selected' : ''}>Tháng ${escapeHtml(m)}</option>`
+        ).join('');
+
+        const sum = data.summary || {};
+        document.getElementById('sumIn').textContent = fmt(sum.totalIn);
+        document.getElementById('sumOut').textContent = fmt(sum.totalOut);
+        document.getElementById('sumEssential').textContent = fmt(sum.essential);
+        document.getElementById('sumNonEssential').textContent = fmt(sum.nonEssential);
+
+        latestRows = data.rows || [];
+        renderRows(latestRows);
+        setStatus(`Đang xem tháng ${activeMonth} (${latestRows.length} giao dịch).`);
+      } catch (err) {
+        setStatus('Lỗi: ' + err.message);
+      }
     }
 
     function renderRows(rows) {
       const tbody = document.getElementById('txBody');
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#6b7280;">Chưa có giao dịch trong tháng này</td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Không có giao dịch trong tháng này</td></tr>';
         return;
       }
-      tbody.innerHTML = rows.map(r => `
+      tbody.innerHTML = rows.map((r, idx) => `
         <tr>
-          <td>${r.date}</td>
-          <td>${r.type}</td>
-          <td>${r.category}</td>
+          <td>${escapeHtml(r.date)}</td>
+          <td>${escapeHtml(r.type)}</td>
+          <td>${escapeHtml(r.category)}</td>
           <td class="right">${fmt(r.amount)}</td>
-          <td>${r.group}</td>
-          <td>${r.note}</td>
-          <td>
-            <button type="button" class="secondary" onclick='startEdit(${JSON.stringify(r)})'>Sửa</button>
-            <button type="button" class="danger" onclick="deleteRow(${r.rowNumber})">Xóa</button>
+          <td>${escapeHtml(r.group)}</td>
+          <td>${escapeHtml(r.note)}</td>
+          <td class="actions">
+            <button type="button" class="secondary" data-edit="${idx}">Sửa</button>
+            <button type="button" class="danger" data-del="${r.rowNumber}">Xóa</button>
           </td>
         </tr>
       `).join('');
     }
 
-    function startEdit(r) {
-      document.getElementById('editRowNumber').value = r.rowNumber;
-      document.getElementById('date').value = r.date;
-      document.getElementById('type').value = r.type;
-      document.getElementById('category').value = r.category;
-      document.getElementById('amount').value = r.amount;
-      document.getElementById('group').value = r.group;
-      document.getElementById('note').value = r.note;
-      document.getElementById('submitBtn').textContent = 'Lưu';
-      document.getElementById('cancelEditBtn').style.display = 'inline-block';
-    }
-
     function resetForm() {
       document.getElementById('txForm').reset();
       document.getElementById('editRowNumber').value = '';
+      document.getElementById('categoryCustom').style.display = 'none';
       document.getElementById('submitBtn').textContent = 'Thêm';
-      document.getElementById('cancelEditBtn').style.display = 'none';
+      document.getElementById('cancelBtn').style.display = 'none';
+      initDatePresets();
     }
 
-    async function deleteRow(rowNumber) {
-      if (!confirm('Xóa giao dịch này?')) return;
-      await fetch(WEB_APP_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'delete', rowNumber })
-      });
-      loadMonth(currentMonth);
-    }
+    document.getElementById('datePreset').addEventListener('change', (e) => {
+      if (e.target.value) document.getElementById('date').value = e.target.value;
+    });
+
+    document.getElementById('categorySelect').addEventListener('change', (e) => {
+      const isCustom = e.target.value === '__custom__';
+      document.getElementById('categoryCustom').style.display = isCustom ? 'block' : 'none';
+      if (!isCustom && DEFAULT_GROUP_BY_CATEGORY[e.target.value]) {
+        document.getElementById('group').value = DEFAULT_GROUP_BY_CATEGORY[e.target.value];
+      }
+    });
+
+    document.getElementById('amountPreset').addEventListener('change', (e) => {
+      if (e.target.value) document.getElementById('amount').value = e.target.value;
+    });
+
+    document.getElementById('monthSelect').addEventListener('change', (e) => {
+      resetForm();
+      loadMonth(e.target.value);
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => loadMonth(activeMonth));
+    document.getElementById('cancelBtn').addEventListener('click', resetForm);
+
+    document.getElementById('txBody').addEventListener('click', async (e) => {
+      const editIdx = e.target.getAttribute('data-edit');
+      if (editIdx !== null) {
+        const r = latestRows[Number(editIdx)];
+        if (!r) return;
+        document.getElementById('editRowNumber').value = r.rowNumber;
+        document.getElementById('date').value = r.date;
+        document.getElementById('type').value = r.type;
+        setCategoryValue(r.category);
+        document.getElementById('amount').value = r.amount;
+        document.getElementById('group').value = r.group || 'Thiết yếu';
+        document.getElementById('note').value = r.note;
+        document.getElementById('submitBtn').textContent = 'Lưu';
+        document.getElementById('cancelBtn').style.display = 'inline-block';
+        return;
+      }
+
+      const delRow = e.target.getAttribute('data-del');
+      if (delRow !== null) {
+        if (!confirm('Xóa giao dịch này?')) return;
+        setStatus('Đang xóa...');
+        try {
+          await apiPost({ action: 'delete', rowNumber: Number(delRow) });
+          await loadMonth(activeMonth);
+        } catch (err) {
+          setStatus('Lỗi xóa: ' + err.message);
+        }
+      }
+    });
 
     document.getElementById('txForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const rowNumber = document.getElementById('editRowNumber').value;
+      const btn = document.getElementById('submitBtn');
+      const editRow = document.getElementById('editRowNumber').value;
       const payload = {
-        action: rowNumber ? 'edit' : 'add',
-        rowNumber: rowNumber ? Number(rowNumber) : undefined,
+        action: editRow ? 'edit' : 'add',
+        rowNumber: editRow ? Number(editRow) : undefined,
         date: document.getElementById('date').value.trim(),
         type: document.getElementById('type').value,
-        category: document.getElementById('category').value.trim(),
+        category: getCategoryValue(),
         amount: Number(document.getElementById('amount').value),
         group: document.getElementById('group').value,
         note: document.getElementById('note').value.trim()
       };
-      await fetch(WEB_APP_URL, {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      });
-      resetForm();
-      loadMonth(currentMonth);
+
+      btn.disabled = true;
+      setStatus(editRow ? 'Đang cập nhật...' : 'Đang thêm...');
+      try {
+        await apiPost(payload);
+        resetForm();
+        await loadMonth(activeMonth);
+      } catch (err) {
+        setStatus('Lỗi lưu: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
     });
 
-    document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
-    document.getElementById('monthSelect').addEventListener('change', (e) => loadMonth(e.target.value));
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
 
-    loadMonth();
+    initDatePresets();
+    loadMonth(activeMonth);
   </script>
 </body>
 </html>
