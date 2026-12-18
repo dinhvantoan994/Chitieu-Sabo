@@ -16,13 +16,13 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Pro Display",Inter,system-ui,sans-serif}
 body{padding:calc(env(safe-area-inset-top,0px) + 20px) 16px calc(env(safe-area-inset-bottom,0px) + 90px)}
-h2{font-size:26px;letter-spacing:-.03em;margin:28px 4px 14px}
+20px{font-size:26px;letter-spacing:-.03em;margin:28px 4px 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:18px 20px}
 .hint{color:var(--mut);font-size:15px;margin-bottom:14px}
 .th,.tr{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;align-items:center;text-align:right}
 .th{color:var(--mut);font-size:16px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .th>:first-child,.tr>:first-child{text-align:left}
-.tr{padding:22px 0;border-bottom:1px solid var(--line);font-size:17px;cursor:pointer}
+.tr{padding:12px 0;border-bottom:1px solid var(--line);font-size:17px;cursor:pointer}
 .tr:last-child{border-bottom:0}
 .tr b{font-size:20px;letter-spacing:-.02em}
 .tr.sel{background:#1b1b20;margin:0 -12px;padding-left:12px;padding-right:12px;border-radius:14px}
@@ -106,7 +106,7 @@ const $=s=>document.querySelector(s);
 const COLORS=['#8f8f9a','#c4a68a','#b48fa6','#c4b86a','#b0907a','#8a9bb5','#8f7fb5','#7fb59a'];
 const ICONS={'nhà cửa':'🏠','ăn uống':'🍜','mua sắm':'🛍️','điện nước':'💡','cà phê':'☕','xăng xe':'⛽','giải trí':'🎟️','đi chợ':'🛒','thể thao':'🏸','quà & hiếu hỉ':'🎁','sức khỏe & làm đẹp':'💆','lương':'💼'};
 const DEF_CATS=['Ăn uống','Cà phê','Đi chợ','Xăng xe','Nhà cửa','Điện nước','Mua sắm','Giải trí','Thể thao','Quà & hiếu hỉ','Sức khỏe & làm đẹp','Khác','Lương'];
-const DEF_CFG={url:'https://script.google.com/macros/s/AKfycbwlqQ3hLcU8jWwnTlD1o0kZIscubONyqfm92p8Lu-A6t13oJwKhKAMGYaIyKpURoNBS6Q/exec',key:'2510'};
+const DEF_CFG={url:'https://script.google.com/macros/s/AKfycbwlqQ3hLcU8jWwnTlD1o0kZIscubONyqfm92p8Lu-A6t13oJwKhKAMGYaIyKpURoNBS6Q/exec',key:'****'};
 let cfg=JSON.parse(localStorage.getItem('cfg')||'null')||DEF_CFG,rows=[],selMonth=null,mode='Chi',addType='Chi';
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -145,7 +145,7 @@ function render(){
     <div><div class="n"><span>${esc(c)}</span><i>${full(v)}</i></div><div class="bar"><div style="width:${Math.max(v/max*100,1.5)}%;background:${COLORS[i%COLORS.length]}"></div></div></div>
     <div class="pc">${Math.round(v/tot*100)}%</div></div>`).join(''):'<div class="empty">Không có dữ liệu</div>';
   // recent
-  const rec=[...rows].sort((a,b)=>b.date.localeCompare(a.date)||b.row-a.row).slice(0,15);
+  const rec=[...rows].sort((a,b)=>b.date.localeCompare(a.date)||b.row-a.row).slice(0,6);
   $('#recent').innerHTML=rec.length?rec.map(r=>`<div class="rec"><div>${esc(r.cat)}<small>${r.date.slice(8)}/${r.date.slice(5,7)}${r.note?' · '+esc(r.note):''}</small></div>
     <div><em>${r.type==='Thu'?'+':'−'}${full(r.amount)}</em> <button data-del="${r.row}" aria-label="Xoá">✕</button></div></div>`).join(''):'<div class="empty">Chưa có giao dịch</div>';
   // datalist
@@ -185,6 +185,7 @@ $('#cfgBtn').onclick=openCfg;
 $('#cSave').onclick=()=>{const url=$('#cUrl').value.trim(),key=$('#cKey').value.trim();if(!url||!key)return;
   cfg={url,key};localStorage.setItem('cfg',JSON.stringify(cfg));$('#cfgSheet').classList.remove('show');load()};
 load();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 </script>
 </body>
 </html>
