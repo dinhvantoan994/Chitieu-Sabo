@@ -1,394 +1,108 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2563eb" />
-  <title>Chi tiêu Sabo</title>
-  <style>
-    :root {
-      --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0;
-      --text: #0f172a; --muted: #64748b; --primary: #2563eb; --danger: #dc2626;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
-    .wrap { max-width: 960px; margin: 20px auto; padding: 0 16px 40px; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .topbar h1 { font-size: 22px; margin: 0; }
-    .month-box { display: flex; align-items: center; gap: 8px; }
-    .status { font-size: 12px; color: var(--muted); margin-bottom: 12px; min-height: 18px; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-    .card .label { font-size: 12px; color: var(--muted); }
-    .card .value { font-size: 18px; font-weight: 700; margin-top: 4px; }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
-    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-    .field-combo { display: flex; gap: 6px; }
-    .field-combo select { flex: 1 1 55%; min-width: 0; }
-    .field-combo input { flex: 1 1 45%; min-width: 0; }
-    input, select, button { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
-    button { background: var(--primary); color: #fff; border: none; font-weight: 600; cursor: pointer; }
-    button.secondary { background: #475569; }
-    button.danger { background: var(--danger); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .form-actions { display: flex; gap: 8px; align-items: center; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    th { background: #f1f5f9; font-weight: 600; }
-    .right { text-align: right; }
-    .actions { display: flex; gap: 6px; }
-    .actions button { padding: 5px 9px; font-size: 12px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chi tiêu</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#f3f7f5;--card:#fff;--ink:#14302a;--mut:#5c736d;--line:#cfddd8;--acc:#0b6e58;--on:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c19;--card:#182a25;--ink:#e6f2ee;--mut:#98b0a9;--line:#2d443d;--acc:#5ccdae;--on:#08211a;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:440px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+input,button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;min-height:44px}
+button{cursor:pointer}
+.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.row>*{flex:1}
+#amt{width:100%;font-size:44px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#view{text-align:right;color:var(--mut);min-height:22px;margin:4px 2px}
+#note{width:100%}
+#cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#cats button{min-height:58px;font-weight:600}
+#msg{min-height:22px;margin:10px 0;color:var(--acc)}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0}
+ul{list-style:none;padding:0;margin:0}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.sum div{background:var(--card);border-radius:10px;padding:8px 10px;font-weight:700}.sum small{display:block;font-weight:400;color:var(--mut)}
+h2{font-size:16px;margin:20px 0 4px}select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px}
+#cancel{width:100%;margin-top:8px}li button{min-height:36px;padding:4px 10px}li span{flex:1;min-width:0}li small{display:block;color:var(--mut)}
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="topbar">
-      <h1>Chi tiêu Sabo</h1>
-      <div class="month-box">
-        <label for="monthSelect">Xem tháng:</label>
-        <select id="monthSelect"></select>
-        <button type="button" class="secondary" id="refreshBtn">Tải lại</button>
-      </div>
-    </div>
-
-    <div class="status" id="statusText"></div>
-
-    <div class="cards">
-      <div class="card"><div class="label">Tổng thu</div><div class="value" id="sumIn">0 đ</div></div>
-      <div class="card"><div class="label">Tổng chi</div><div class="value" id="sumOut">0 đ</div></div>
-      <div class="card"><div class="label">Thiết yếu</div><div class="value" id="sumEssential">0 đ</div></div>
-      <div class="card"><div class="label">Không thiết yếu</div><div class="value" id="sumNonEssential">0 đ</div></div>
-    </div>
-
-    <div class="panel">
-      <form id="txForm">
-        <input type="hidden" id="editRowNumber" />
-
-        <!-- Ngày: dropdown nhanh + ô nhập tay -->
-        <div class="field-combo">
-          <select id="datePreset" aria-label="Chọn nhanh ngày">
-            <option value="">-- Ngày --</option>
-          </select>
-          <input type="text" id="date" placeholder="dd/MM" required />
-        </div>
-
-        <select id="type" aria-label="Loại">
-          <option value="Chi">Chi</option>
-          <option value="Thu">Thu</option>
-        </select>
-
-        <!-- Danh mục: dropdown chuẩn + ô nhập tay -->
-        <div class="field-combo">
-          <select id="categorySelect" aria-label="Chọn danh mục">
-            <option value="Ăn uống">Ăn uống</option>
-            <option value="Cà phê">Cà phê</option>
-            <option value="Đi chợ">Đi chợ</option>
-            <option value="Xăng xe">Xăng xe</option>
-            <option value="Nhà cửa">Nhà cửa</option>
-            <option value="Điện nước">Điện nước</option>
-            <option value="Mua sắm">Mua sắm</option>
-            <option value="Giải trí">Giải trí</option>
-            <option value="Thể thao">Thể thao</option>
-            <option value="Quà & hiếu hỉ">Quà & hiếu hỉ</option>
-            <option value="Sức khỏe & làm đẹp">Sức khỏe & làm đẹp</option>
-            <option value="Khác">Khác</option>
-            <option value="__custom__">Nhập tay...</option>
-          </select>
-          <input type="text" id="categoryCustom" placeholder="Danh mục khác" style="display:none;" />
-        </div>
-
-        <!-- Số tiền: dropdown mệnh giá + ô nhập số -->
-        <div class="field-combo">
-          <select id="amountPreset" aria-label="Chọn mệnh giá">
-            <option value="">Mệnh giá</option>
-            <option value="20000">20.000</option>
-            <option value="30000">30.000</option>
-            <option value="50000">50.000</option>
-            <option value="100000">100.000</option>
-            <option value="150000">150.000</option>
-            <option value="200000">200.000</option>
-            <option value="300000">300.000</option>
-            <option value="500000">500.000</option>
-            <option value="1000000">1.000.000</option>
-          </select>
-          <input type="number" id="amount" placeholder="Số tiền" min="0" required />
-        </div>
-
-        <select id="group" aria-label="Nhóm">
-          <option value="Thiết yếu">Thiết yếu</option>
-          <option value="Không thiết yếu">Không thiết yếu</option>
-        </select>
-
-        <input type="text" id="note" placeholder="Ghi chú" />
-
-        <div class="form-actions">
-          <button type="submit" id="submitBtn">Thêm</button>
-          <button type="button" class="secondary" id="cancelBtn" style="display:none;">Hủy</button>
-        </div>
-      </form>
-    </div>
-
-    <div class="panel table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Ngày</th>
-            <th>Loại</th>
-            <th>Danh mục</th>
-            <th class="right">Số tiền</th>
-            <th>Nhóm</th>
-            <th>Ghi chú</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-        <tbody id="txBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <script>
-    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx9ozekvE9YSrsYQ4rgcTDskJ3fWVdfn_AKFlA2-8opSP6jPVbduDXqjzdConY6Kt4O0w/exec';
-    const STORAGE_MONTH_KEY = 'chitieu_sabo_selected_month';
-    const DEFAULT_GROUP_BY_CATEGORY = {
-      'Ăn uống': 'Thiết yếu',
-      'Cà phê': 'Thiết yếu',
-      'Đi chợ': 'Thiết yếu',
-      'Xăng xe': 'Thiết yếu',
-      'Nhà cửa': 'Thiết yếu',
-      'Điện nước': 'Thiết yếu',
-      'Sức khỏe & làm đẹp': 'Thiết yếu',
-      'Mua sắm': 'Không thiết yếu',
-      'Giải trí': 'Không thiết yếu',
-      'Thể thao': 'Không thiết yếu',
-      'Quà & hiếu hỉ': 'Không thiết yếu',
-      'Khác': 'Không thiết yếu'
-    };
-
-    let activeMonth = localStorage.getItem(STORAGE_MONTH_KEY) || '';
-    let latestRows = [];
-
-    const fmt = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' đ';
-    const setStatus = (msg) => { document.getElementById('statusText').textContent = msg; };
-    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-
-    function initDatePresets() {
-      const sel = document.getElementById('datePreset');
-      const now = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      const monthStr = pad(now.getMonth() + 1);
-      const todayStr = `${pad(now.getDate())}/${monthStr}`;
-
-      const yest = new Date(now.getTime() - 86400000);
-      const yestStr = `${pad(yest.getDate())}/${pad(yest.getMonth() + 1)}`;
-
-      const opts = [
-        `<option value="${todayStr}">Hôm nay (${todayStr})</option>`,
-        `<option value="${yestStr}">Hôm qua (${yestStr})</option>`
-      ];
-      for (let d = 1; d <= 31; d++) {
-        const val = `${pad(d)}/${monthStr}`;
-        opts.push(`<option value="${val}">${val}</option>`);
-      }
-      sel.innerHTML = '<option value="">-- Ngày --</option>' + opts.join('');
-      if (!document.getElementById('date').value) {
-        document.getElementById('date').value = todayStr;
-        sel.value = todayStr;
-      }
-    }
-
-    function getCategoryValue() {
-      const sel = document.getElementById('categorySelect');
-      if (sel.value === '__custom__') {
-        return document.getElementById('categoryCustom').value.trim() || 'Khác';
-      }
-      return sel.value;
-    }
-
-    function setCategoryValue(val) {
-      const sel = document.getElementById('categorySelect');
-      const custom = document.getElementById('categoryCustom');
-      const exists = Array.from(sel.options).some((o) => o.value === val);
-      if (exists) {
-        sel.value = val;
-        custom.style.display = 'none';
-        custom.value = '';
-      } else {
-        sel.value = '__custom__';
-        custom.style.display = 'block';
-        custom.value = val || '';
-      }
-    }
-
-    async function apiGet(month) {
-      const url = month ? `${WEB_APP_URL}?month=${encodeURIComponent(month)}` : WEB_APP_URL;
-      const res = await fetch(url, { cache: 'no-store' });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Không tải được dữ liệu');
-      return data;
-    }
-
-    async function apiPost(payload) {
-      const res = await fetch(WEB_APP_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Thao tác thất bại');
-      return data;
-    }
-
-    async function loadMonth(month = '') {
-      setStatus('Đang tải dữ liệu...');
-      try {
-        const data = await apiGet(month);
-        activeMonth = data.selectedMonth;
-        localStorage.setItem(STORAGE_MONTH_KEY, activeMonth);
-
-        const sel = document.getElementById('monthSelect');
-        const months = data.availableMonths || [activeMonth];
-        sel.innerHTML = months.map((m) =>
-          `<option value="${escapeHtml(m)}" ${m === activeMonth ? 'selected' : ''}>Tháng ${escapeHtml(m)}</option>`
-        ).join('');
-
-        const sum = data.summary || {};
-        document.getElementById('sumIn').textContent = fmt(sum.totalIn);
-        document.getElementById('sumOut').textContent = fmt(sum.totalOut);
-        document.getElementById('sumEssential').textContent = fmt(sum.essential);
-        document.getElementById('sumNonEssential').textContent = fmt(sum.nonEssential);
-
-        latestRows = data.rows || [];
-        renderRows(latestRows);
-        setStatus(`Đang xem tháng ${activeMonth} (${latestRows.length} giao dịch).`);
-      } catch (err) {
-        setStatus('Lỗi: ' + err.message);
-      }
-    }
-
-    function renderRows(rows) {
-      const tbody = document.getElementById('txBody');
-      if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">Không có giao dịch trong tháng này</td></tr>';
-        return;
-      }
-      tbody.innerHTML = rows.map((r, idx) => `
-        <tr>
-          <td>${escapeHtml(r.date)}</td>
-          <td>${escapeHtml(r.type)}</td>
-          <td>${escapeHtml(r.category)}</td>
-          <td class="right">${fmt(r.amount)}</td>
-          <td>${escapeHtml(r.group)}</td>
-          <td>${escapeHtml(r.note)}</td>
-          <td class="actions">
-            <button type="button" class="secondary" data-edit="${idx}">Sửa</button>
-            <button type="button" class="danger" data-del="${r.rowNumber}">Xóa</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function resetForm() {
-      document.getElementById('txForm').reset();
-      document.getElementById('editRowNumber').value = '';
-      document.getElementById('categoryCustom').style.display = 'none';
-      document.getElementById('submitBtn').textContent = 'Thêm';
-      document.getElementById('cancelBtn').style.display = 'none';
-      initDatePresets();
-    }
-
-    document.getElementById('datePreset').addEventListener('change', (e) => {
-      if (e.target.value) document.getElementById('date').value = e.target.value;
-    });
-
-    document.getElementById('categorySelect').addEventListener('change', (e) => {
-      const isCustom = e.target.value === '__custom__';
-      document.getElementById('categoryCustom').style.display = isCustom ? 'block' : 'none';
-      if (!isCustom && DEFAULT_GROUP_BY_CATEGORY[e.target.value]) {
-        document.getElementById('group').value = DEFAULT_GROUP_BY_CATEGORY[e.target.value];
-      }
-    });
-
-    document.getElementById('amountPreset').addEventListener('change', (e) => {
-      if (e.target.value) document.getElementById('amount').value = e.target.value;
-    });
-
-    document.getElementById('monthSelect').addEventListener('change', (e) => {
-      resetForm();
-      loadMonth(e.target.value);
-    });
-
-    document.getElementById('refreshBtn').addEventListener('click', () => loadMonth(activeMonth));
-    document.getElementById('cancelBtn').addEventListener('click', resetForm);
-
-    document.getElementById('txBody').addEventListener('click', async (e) => {
-      const editIdx = e.target.getAttribute('data-edit');
-      if (editIdx !== null) {
-        const r = latestRows[Number(editIdx)];
-        if (!r) return;
-        document.getElementById('editRowNumber').value = r.rowNumber;
-        document.getElementById('date').value = r.date;
-        document.getElementById('type').value = r.type;
-        setCategoryValue(r.category);
-        document.getElementById('amount').value = r.amount;
-        document.getElementById('group').value = r.group || 'Thiết yếu';
-        document.getElementById('note').value = r.note;
-        document.getElementById('submitBtn').textContent = 'Lưu';
-        document.getElementById('cancelBtn').style.display = 'inline-block';
-        return;
-      }
-
-      const delRow = e.target.getAttribute('data-del');
-      if (delRow !== null) {
-        if (!confirm('Xóa giao dịch này?')) return;
-        setStatus('Đang xóa...');
-        try {
-          await apiPost({ action: 'delete', rowNumber: Number(delRow) });
-          await loadMonth(activeMonth);
-        } catch (err) {
-          setStatus('Lỗi xóa: ' + err.message);
-        }
-      }
-    });
-
-    document.getElementById('txForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('submitBtn');
-      const editRow = document.getElementById('editRowNumber').value;
-      const payload = {
-        action: editRow ? 'edit' : 'add',
-        rowNumber: editRow ? Number(editRow) : undefined,
-        date: document.getElementById('date').value.trim(),
-        type: document.getElementById('type').value,
-        category: getCategoryValue(),
-        amount: Number(document.getElementById('amount').value),
-        group: document.getElementById('group').value,
-        note: document.getElementById('note').value.trim()
-      };
-
-      btn.disabled = true;
-      setStatus(editRow ? 'Đang cập nhật...' : 'Đang thêm...');
-      try {
-        await apiPost(payload);
-        resetForm();
-        await loadMonth(activeMonth);
-      } catch (err) {
-        setStatus('Lỗi lưu: ' + err.message);
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    initDatePresets();
-    loadMonth(activeMonth);
-  </script>
+<div class="row" id="type"><button data-v="Chi" class="on">Chi</button><button data-v="Thu">Thu</button></div>
+<input id="amt" inputmode="numeric" placeholder="0" aria-label="Số tiền" autocomplete="off">
+<div id="view">Gõ 45 là 45.000 đ</div>
+<div class="row" id="quick"></div>
+<input id="note" placeholder="Ghi chú (không bắt buộc)">
+<div class="row" id="day"><button data-v="0" class="on">Hôm nay</button><button data-v="1">Hôm qua</button><input type="date" id="date" aria-label="Ngày khác"></div>
+<div class="row" id="group"><button data-v="" class="on">Nhóm tự động</button><button data-v="Thiết yếu">Thiết yếu</button><button data-v="Không thiết yếu">Không thiết yếu</button></div>
+<div id="cats"></div>
+<button id="cancel" hidden>Hủy sửa</button>
+<div id="msg" role="status"></div>
+<h2>Theo tháng</h2>
+<div class="row"><select id="month" aria-label="Xem tháng"></select><button id="reload">Tải lại</button></div>
+<div class="sum" id="sum"></div>
+<ul id="list"></ul>
+<script>
+const URL_APP="https://script.google.com/macros/s/AKfycbx9ozekvE9YSrsYQ4rgcTDskJ3fWVdfn_AKFlA2-8opSP6jPVbduDXqjzdConY6Kt4O0w/exec";
+// [danh mục, nhóm mặc định]
+const E="Thiết yếu",K="Không thiết yếu";
+const CATS={Chi:[["Ăn uống",E],["Cà phê",E],["Chợ & Siêu thị",E],["Xăng xe",E],["Cầu lông",K],["Nhà cửa & điện nước",E],["Mua sắm",K],["Quà & hiếu hỉ",K],["Sức khỏe & làm đẹp",E],["Khác",K]],Thu:[["Lương",""],["Bán cầu",""],["Khác",""]]};
+let type="Chi",ago="0",group="",busy=false,month="",rows=[],editing=null;
+const money=n=>(Number(n)||0).toLocaleString("vi-VN")+" đ";
+const pad=n=>String(n).padStart(2,"0");
+const say=t=>$("msg").textContent=t;
+function amount(){if(editing&&$("amt").value===String(editing.amount))return Number(editing.amount);const n=+$("amt").value.replace(/\D/g,"");return n<10000?n*1000:n}
+function show(){$("view").textContent=amount()?money(amount()):"Gõ 45 là 45.000 đ"}
+function press(id,v){[...$(id).querySelectorAll("button")].forEach(x=>x.classList.toggle("on",x.dataset.v===v))}
+function pick(id,fn){$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;press(id,b.dataset.v);fn(b.dataset.v)}}
+function btn(text,fn){const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=fn;return b}
+function cats(){const list=[...CATS[type]];
+if(editing&&!list.some(c=>c[0]===editing.category))list.push([editing.category,editing.group]);
+$("cats").replaceChildren(...list.map(([name,g])=>{const b=btn(name,()=>save(name,g));if(editing&&editing.category===name)b.className="on";return b}));
+$("group").hidden=type==="Thu"}
+// Máy chủ chỉ nhận dd/MM nên chặn ngày khác năm, tránh ghi nhầm năm
+function dateValue(){const now=new Date();let d;
+if($("date").value)d=new Date($("date").value+"T12:00");
+else if(ago==="")return editing.date;
+else{d=new Date();d.setDate(d.getDate()-ago)}
+if(d.getFullYear()!==now.getFullYear())throw Error("Ngày thuộc năm khác, hãy nhập trực tiếp trong Google Sheet.");
+return pad(d.getDate())+"/"+pad(d.getMonth()+1)}
+function reset(){editing=null;group="";ago="0";$("amt").value=$("note").value=$("date").value="";press("day","0");press("group","");$("cancel").hidden=true;show();cats()}
+async function post(p){const res=await fetch(URL_APP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p)});const j=await res.json();if(!j.ok)throw Error(j.error||"Thao tác thất bại")}
+async function run(label,p,done){if(busy)return;busy=true;say("Đang "+label+"...");
+try{await post(p);say(done);if(p.action!=="delete")reset();await load(month)}
+catch(e){say("Chưa chắc đã lưu: "+e.message+" Bấm Tải lại để kiểm tra trước khi nhập lại.")}
+busy=false}
+function save(category,g){const a=amount();if(!a){say("Nhập số tiền trước, rồi chọn danh mục.");$("amt").focus();return}
+let date;try{date=dateValue()}catch(e){say(e.message);return}
+const keep=editing&&editing.category===category?editing.group:g;
+run("lưu",{action:editing?"edit":"add",rowNumber:editing?editing.rowNumber:undefined,date,type,category,amount:a,group:group||keep||"Thiết yếu",note:$("note").value.trim()},"Đã lưu "+category+" "+money(a))}
+function edit(r){if(busy)return;editing=r;type=r.type;press("type",type);$("amt").value=r.amount;
+$("note").value=r.note||"";ago="";$("date").value="";press("day","x");group=r.group;press("group",group);$("cancel").hidden=false;show();cats();say("Đang sửa khoản ngày "+r.date+". Chạm danh mục để lưu.");scrollTo(0,0)}
+function render(){$("list").replaceChildren(...(rows.length?rows.map(r=>{const li=document.createElement("li"),s=document.createElement("span"),m=document.createElement("small");
+s.textContent=r.category+" "+(r.type==="Thu"?"+":"")+money(r.amount);
+m.textContent=[r.date,r.note].filter(Boolean).join(", ");s.append(m);
+li.append(s,btn("Sửa",()=>edit(r)),btn("Xóa",()=>{if(!busy&&confirm("Xóa "+r.category+" "+money(r.amount)+"?")){reset();run("xóa",{action:"delete",rowNumber:Number(r.rowNumber)},"Đã xóa.")}}));return li}):[Object.assign(document.createElement("li"),{textContent:"Chưa có giao dịch trong tháng này."})]))}
+async function load(m){try{const res=await fetch(m?URL_APP+"?month="+encodeURIComponent(m):URL_APP,{cache:"no-store"});const d=await res.json();if(!d.ok)throw Error(d.error);
+month=d.selectedMonth;rows=d.rows||[];
+$("month").replaceChildren(...(d.availableMonths||[month]).map(x=>new Option("Tháng "+x,x,false,x===month)));
+const t=d.summary||{};
+$("sum").replaceChildren(...[["Thu",t.totalIn],["Chi",t.totalOut],["Thiết yếu",t.essential],["Không thiết yếu",t.nonEssential]].map(([n,v])=>{const e=document.createElement("div"),l=document.createElement("small");l.textContent=n;e.append(l,money(v));return e}));
+render()}catch(e){say("Không tải được dữ liệu: "+e.message)}}
+pick("type",v=>{type=v;cats()});
+pick("day",v=>{ago=v;$("date").value=""});
+$("date").onchange=()=>press("day","x");
+pick("group",v=>group=v);
+[20,30,50,100,200].forEach(n=>$("quick").append(btn(n+"k",()=>{$("amt").value=n;show()})));
+$("amt").oninput=show;
+$("month").onchange=e=>{reset();load(e.target.value)};
+$("reload").onclick=()=>load(month);
+$("cancel").onclick=()=>{reset();say("")};
+cats();load("");
+if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
 </body>
 </html>
