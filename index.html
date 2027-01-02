@@ -45,6 +45,23 @@ nav button{flex:1}
 #days .now{border:2px solid var(--acc)}
 #eye{background:none;border:0;padding:0;min-height:32px}
 #monthly button{display:flex;justify-content:space-between;gap:8px;width:100%;margin:6px 0;font-size:13px;text-align:left}
+/* Gọn để vừa màn hình điện thoại */
+body{padding:calc(6px + env(safe-area-inset-top)) 12px calc(64px + env(safe-area-inset-bottom))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--bg);z-index:5}
+input,button,select{min-height:38px;padding:6px 10px;border-radius:10px}
+header,.row{margin:5px 0;gap:6px}
+header{margin-top:0}
+.hero{padding:8px 12px;border-radius:14px;font-size:13px}
+.hero b{font-size:24px}
+.hero div{align-items:center;font-size:13px}
+#eye{min-height:22px}
+#amt{font-size:30px;min-height:48px;padding:2px 12px}
+#preview{font-size:12px;margin:1px}
+#cats{grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px}
+#cats button{min-height:60px;padding:3px 2px;font-size:11.5px;line-height:1.2}
+#cats span{font-size:20px}
+nav{padding:5px 12px calc(5px + env(safe-area-inset-bottom))}
+@media(max-height:700px){.hero>span{display:none}#amt{font-size:26px;min-height:40px}#preview{display:none}#cats button{min-height:52px}#cats span{font-size:17px}}
 </style>
 </head>
 <body>
