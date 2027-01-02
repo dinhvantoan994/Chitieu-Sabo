@@ -39,6 +39,10 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;max-width:460px;
 nav button{flex:1}
 #toast{position:fixed;left:14px;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:432px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #toast button{background:none;color:inherit}
+#calTitle{text-align:center;flex:3!important}
+#days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+#days small{color:var(--mut)}#days button{padding:0;min-height:40px}
+#days .now{border:2px solid var(--acc)}
 </style>
 </head>
 <body>
@@ -51,7 +55,9 @@ nav button{flex:1}
 <div id="preview">Gõ 45 là 45.000 đ</div>
 <div class="row" id="quick"></div>
 <input id="note" placeholder="Ghi chú">
-<div class="row"><input type="date" id="date" aria-label="Ngày"><select id="group" aria-label="Nhóm"><option value="">Nhóm tự động</option><option>Chung</option><option>Riêng</option></select></div>
+<div class="row" id="group"><button data-v="Chung" class="on">👥 Chung</button><button data-v="Riêng">🔒 Riêng</button></div>
+<div class="row"><button id="dateBtn"></button></div>
+<div id="cal" hidden><div class="row"><button id="prev" aria-label="Tháng trước">‹</button><strong id="calTitle"></strong><button id="next" aria-label="Tháng sau">›</button></div><div id="days"></div></div>
 <div id="cats"></div>
 <button id="cancel" hidden>Hủy sửa</button>
 </section>
@@ -60,16 +66,18 @@ nav button{flex:1}
 <section id="p-stat" hidden><div id="stats"></div></section>
 <section id="p-set" hidden>
 <h3>Cài đặt trên máy này</h3>
-<div class="row"><input id="name" placeholder="Tên của bạn"></div>
+<div class="row"><input id="name" placeholder="Tên máy này (mỗi máy một tên)"></div>
 <div class="row"><input id="key" type="password" placeholder="Mã nhóm (KEY)"></div>
+<div class="row"><input id="url" placeholder="Link Apps Script /exec"></div>
 <div class="row"><button id="save" class="on">Lưu và đồng bộ</button></div>
+<p id="conn" role="status"></p>
 </section>
 
 <div id="toast" hidden><span id="toastText"></span><button id="undo">Hoàn tác</button></div>
 <nav id="nav"><button data-v="add" class="on">Nhập</button><button data-v="list">Lịch sử</button><button data-v="stat">Thống kê</button></nav>
 
 <script>
-const URL_APP="https://script.google.com/macros/s/AKfycbx9ozekvE9YSrsYQ4rgcTDskJ3fWVdfn_AKFlA2-8opSP6jPVbduDXqjzdConY6Kt4O0w/exec";
+const URL_MAC_DINH="https://script.google.com/macros/s/AKfycbyUTTPDLdRoxsMkbrnsJUsavLk_3YEEyGh8YPV8FMlECTU4cHtK9r_5WI99X813ttVkNA/exec";
 const CATS={
  Chi:[["Ăn uống","Chung","🍜"],["Cà phê","Chung","☕"],["Chợ & Siêu thị","Chung","🛒"],["Xăng xe","Chung","⛽"],["Cầu lông","Riêng","🏸"],["Nhà cửa & điện nước","Chung","🏠"],["Mua sắm","Riêng","🛍️"],["Quà & hiếu hỉ","Riêng","🎁"],["Sức Khỏe & Y tế","Chung","💊"],["Khác","Riêng","📦"]],
  Thu:[["Lương","","💼"],["Bán cầu","","🏸"],["Khác","","💰"]]};
@@ -84,6 +92,10 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 let month=today().slice(0,7), type="Chi", editing=null, last=null;
 let queue=load("queue",[]), cache=load("cache",{}), months=load("months",[month]);
 let busy=false, again=false, timer;
+let picked=today(), calMonth=picked.slice(0,7), grp="Chung";
+const WEEK=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
+const dayName=iso=>{const d=new Date(iso+"T12:00");return WEEK[d.getDay()]+", ngày "+d.getDate()+" tháng "+(d.getMonth()+1)};
+const monthName=m=>"Tháng "+Number(m.slice(5))+", "+m.slice(0,4);
 
 // Dữ liệu hiển thị = bản đã tải + các thao tác đang chờ gửi
 function view(){
@@ -101,13 +113,13 @@ function push(op){
 
 async function sync(){
  if(busy){again=true;return}
- const key=load("key","");
- if(!key){$("state").textContent="Chưa có mã nhóm";return}
+ const key=load("key",""),me=load("name","");
+ if(!key||!me){$("state").textContent="Chưa cài đặt";return}
  busy=true;again=false;
  const batch=queue.slice(0,20);
  $("state").textContent="Đang đồng bộ…";
  try{
-  const res=await fetch(URL_APP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key,month,ops:batch}),signal:AbortSignal.timeout(45000)});
+  const res=await fetch(load("url",URL_MAC_DINH),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key,me,month,ops:batch}),signal:AbortSignal.timeout(45000)});
   const d=await res.json();
   if(!d.ok)throw Error(d.error);
   const sent=new Set(batch.map(q=>q.opId));
@@ -116,12 +128,13 @@ async function sync(){
   queue=queue.filter(q=>!sent.has(q.opId)&&!badIds.has(q.id));
   cache[d.month]=d.rows;months=d.months;
   keep("queue",queue);keep("cache",cache);keep("months",months);
-  $("state").textContent="Đã đồng bộ";
+  $("state").textContent=$("conn").textContent="Đã đồng bộ";
   if(failed.length)toast(failed[0].error);
   if(queue.length)again=true;
   render();
  }catch(e){
-  $("state").textContent=e.message==="Sai mã nhóm"?e.message:"Chờ mạng ("+queue.length+")";
+  $("state").textContent="Chưa đồng bộ ("+queue.length+" chờ)";
+  $("conn").textContent="Lỗi: "+e.message+". Kiểm tra mạng, mã nhóm, link và quyền truy cập của bản triển khai.";
  }
  busy=false;
  if(again)sync();
@@ -137,18 +150,17 @@ function amount(){
  return n<10000?n*1000:n;
 }
 function reset(){
- editing=null;$("amt").value=$("note").value=$("group").value="";
- $("date").value=today();$("cancel").hidden=true;
+ editing=null;$("amt").value=$("note").value="";setGroup("Chung");setDate(today());$("cancel").hidden=true;
  $("preview").textContent="Gõ 45 là 45.000 đ";renderCats();
 }
 function submit(category,defaultGroup){
+ if(!load("name","")){toast("Đặt tên máy trước");go("set");return}
  const a=amount();
  if(!a){toast("Nhập số tiền trước");$("amt").focus();return}
  const id=editing?editing.id:uid();
- const same=editing&&editing.category===category;
- const row={date:$("date").value||today(),type,category,amount:a,note:$("note").value.trim(),
-  group:type==="Thu"?"":$("group").value||(same?editing.group:defaultGroup),
-  by:editing?editing.by:load("name","")};
+  const row={date:picked,type,category,amount:a,note:$("note").value.trim(),
+  group:grp,
+  by:grp==="Riêng"||!editing?load("name",""):editing.by};
  const ver=uid();
  last=editing?null:{id,ver};
  push({op:editing?"edit":"add",id,ver,base:editing?editing.ver:"",row});
@@ -157,7 +169,7 @@ function submit(category,defaultGroup){
 }
 function startEdit(r){
  editing=r;setType(r.type);
- $("amt").value=r.amount;$("note").value=r.note;$("date").value=r.date;$("group").value=r.group;
+ $("amt").value=r.amount;$("note").value=r.note;setDate(r.date);setGroup(r.group==="Riêng"?"Riêng":"Chung");
  $("preview").textContent=money(r.amount);$("cancel").hidden=false;renderCats();go("add");scrollTo(0,0);
 }
 function renderCats(){
@@ -165,7 +177,6 @@ function renderCats(){
   const b=el("button",null,editing?.category===name?"on":"");
   b.append(el("span",icon),name);b.onclick=()=>submit(name,group);return b;
  }));
- $("group").hidden=type==="Thu";
 }
 function render(){
  const rows=view(),spent=rows.filter(r=>r.type==="Chi");
@@ -175,13 +186,13 @@ function render(){
  $("rieng").textContent="Riêng "+money(total(spent.filter(r=>r.group==="Riêng")));
  $("inc").textContent="Thu "+money(total(rows.filter(r=>r.type==="Thu")));
  $("month").replaceChildren(...[...new Set([month,...months])].sort().reverse()
-  .map(m=>new Option("Tháng "+m.slice(5)+"/"+m.slice(0,4),m,false,m===month)));
+  .map(m=>new Option(monthName(m),m,false,m===month)));
 
  const q=$("search").value.toLowerCase(),out=[];let day="";
  for(const r of rows){
   if(q&&!(r.category+" "+r.note+" "+r.by).toLowerCase().includes(q))continue;
   if(r.date!==day){day=r.date;const h=el("h3");
-   h.append(el("span",day.split("-").reverse().join("/")),el("span",money(total(spent.filter(x=>x.date===day)))));out.push(h)}
+   h.append(el("span",dayName(day)),el("span",money(total(spent.filter(x=>x.date===day)))));out.push(h)}
   const item=el("div",null,"item"),p=el("p",r.category+" "+(r.type==="Thu"?"+":"")+money(r.amount));
   p.append(el("small",[r.note,r.group,r.by,r.pending?"chờ gửi":""].filter(Boolean).join(" · ")));
   const ed=el("button","Sửa"),del=el("button","Xóa");
@@ -200,6 +211,27 @@ function render(){
   }return parts};
  $("stats").replaceChildren(...chart("Theo danh mục",byCat),...chart("Theo người nhập",byUser));
 }
+function setGroup(g){grp=g;for(const b of $("group").children)b.classList.toggle("on",b.dataset.v===g)}
+function setDate(iso){
+ picked=iso;calMonth=iso.slice(0,7);$("cal").hidden=true;
+ $("dateBtn").textContent="📅 "+(iso===today()?"Hôm nay · ":iso===today(1)?"Hôm qua · ":"")+dayName(iso);
+}
+function drawCal(){
+ const [y,m]=calMonth.split("-").map(Number);
+ const blank=(new Date(y,m-1,1).getDay()+6)%7,count=new Date(y,m,0).getDate();
+ const cells=["T2","T3","T4","T5","T6","T7","CN"].map(t=>el("small",t));
+ for(let i=0;i<blank;i++)cells.push(el("span",""));
+ for(let d=1;d<=count;d++){
+  const iso=calMonth+"-"+String(d).padStart(2,"0");
+  const b=el("button",d,iso===picked?"on":iso===today()?"now":"");
+  b.onclick=()=>setDate(iso);cells.push(b);
+ }
+ $("calTitle").textContent=monthName(calMonth);$("days").replaceChildren(...cells);
+}
+function moveCal(step){
+ const [y,m]=calMonth.split("-").map(Number),d=new Date(y,m-1+step,1);
+ calMonth=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");drawCal();
+}
 function go(page){
  for(const p of ["add","list","stat","set"])$("p-"+p).hidden=p!==page;
  for(const b of $("nav").children)b.classList.toggle("on",b.dataset.v===page);
@@ -209,7 +241,17 @@ function setType(t){type=t;for(const b of $("type").children)b.classList.toggle(
 $("type").onclick=e=>{if(e.target.dataset.v)setType(e.target.dataset.v)};
 $("nav").onclick=e=>{if(e.target.dataset.v)go(e.target.dataset.v)};
 $("gear").onclick=()=>go("set");
-$("save").onclick=()=>{keep("name",$("name").value.trim());keep("key",$("key").value);go("add");sync()};
+$("save").onclick=()=>{
+ const name=$("name").value.trim(),url=$("url").value.trim();
+ if(!name||!$("key").value||!url.endsWith("/exec")){$("conn").textContent="Nhập đủ tên máy, mã nhóm và link kết thúc bằng /exec.";return}
+ if(name!==load("name","")){cache={};keep("cache",cache)}
+ keep("name",name);keep("key",$("key").value);
+ keep("url",url===URL_MAC_DINH?null:url);
+ $("conn").textContent="Đang kết nối…";render();sync();
+};
+$("group").onclick=e=>{if(e.target.dataset.v)setGroup(e.target.dataset.v)};
+$("dateBtn").onclick=()=>{$("cal").hidden=!$("cal").hidden;drawCal()};
+$("prev").onclick=()=>moveCal(-1);$("next").onclick=()=>moveCal(1);
 $("month").onchange=e=>{month=e.target.value;render();sync()};
 $("amt").oninput=()=>$("preview").textContent=money(amount());
 $("search").oninput=render;
@@ -217,9 +259,9 @@ $("cancel").onclick=reset;
 $("undo").onclick=()=>{if(last){push({op:"del",id:last.id,base:last.ver});last=null;$("toast").hidden=true}};
 for(const n of [20,30,50,100,200]){const b=el("button",n+"k");b.onclick=()=>{$("amt").value=n;$("preview").textContent=money(n*1000)};$("quick").append(b)}
 
-$("name").value=load("name","");$("key").value=load("key","");
+$("name").value=load("name","");$("key").value=load("key","");$("url").value=load("url",URL_MAC_DINH);
 reset();render();
-if(!load("key",""))go("set");
+if(!load("key","")||!load("name",""))go("set");
 sync();
 setInterval(()=>{if(!document.hidden)sync()},20000);
 addEventListener("online",sync);
