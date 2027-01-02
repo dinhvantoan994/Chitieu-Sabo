@@ -133,7 +133,7 @@ async function sync(){
   cache={all:d.rows};months=[...new Set(d.rows.map(r=>r.date.slice(0,7)).concat(today().slice(0,7)))];
   keep("queue",queue);keep("cache",cache);keep("months",months);
   $("state").textContent="Đã đồng bộ";
-  $("conn").textContent="Đã đồng bộ: Sheet có "+d.total+" dòng, máy này xem được "+d.rows.length+".";
+  $("conn").textContent="Đã đồng bộ: Sheet có "+d.total+" dòng, máy này xem được "+d.rows.length+"."+(d.total&&!d.rows.length?" Ô ngày đầu: "+d.sample:"");
   if(failed.length)toast(failed[0].error);
   if(queue.length)again=true;
   render();
