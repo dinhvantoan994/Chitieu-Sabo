@@ -43,17 +43,17 @@ nav button{flex:1}
 #days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 #days small{color:var(--mut)}#days button{padding:0;min-height:40px}
 #days .now{border:2px solid var(--acc)}
+#eye{background:none;border:0;padding:0;min-height:32px}
 </style>
 </head>
 <body>
 <header><select id="month" aria-label="Tháng"></select><span id="state" role="status"></span><button id="gear" aria-label="Cài đặt">⚙️</button></header>
-<section class="hero"><span>Đã chi trong tháng</span><b id="out">0 đ</b><div><span id="chung"></span><span id="rieng"></span><span id="inc"></span></div></section>
+<section class="hero"><span>Đã chi trong tháng</span><b id="out">0 đ</b><div><span id="chung"></span><span id="rieng"></span><button id="eye" aria-label="Che hoặc hiện khoản thu"><span id="inc"></span> <span id="eyeIcon"></span></button></div></section>
 
 <section id="p-add">
 <div class="row" id="type"><button data-v="Chi" class="on">Chi</button><button data-v="Thu">Thu</button></div>
 <input id="amt" inputmode="numeric" placeholder="0" aria-label="Số tiền" autocomplete="off">
 <div id="preview">Gõ 45 là 45.000 đ</div>
-<div class="row" id="quick"></div>
 <input id="note" placeholder="Ghi chú">
 <div class="row" id="group"><button data-v="Chung" class="on">👥 Chung</button><button data-v="Riêng">🔒 Riêng</button></div>
 <div class="row"><button id="dateBtn"></button></div>
@@ -62,12 +62,12 @@ nav button{flex:1}
 <button id="cancel" hidden>Hủy sửa</button>
 </section>
 
-<section id="p-list" hidden><input id="search" placeholder="Tìm ghi chú, danh mục, người nhập" style="width:100%;margin-top:10px"><div id="list"></div></section>
+<section id="p-list" hidden><input id="search" type="search" autocomplete="off" name="tim-khoan" placeholder="Tìm ghi chú, danh mục, người nhập" style="width:100%;margin-top:10px"><p id="count"></p><div id="list"></div></section>
 <section id="p-stat" hidden><div id="stats"></div></section>
 <section id="p-set" hidden>
 <h3>Cài đặt trên máy này</h3>
 <div class="row"><input id="name" placeholder="Tên máy này (mỗi máy một tên)"></div>
-<div class="row"><input id="key" type="password" placeholder="Mã nhóm (KEY)"></div>
+<div class="row"><input id="key" type="password" autocomplete="new-password" placeholder="Mã nhóm (KEY)"></div>
 <div class="row"><input id="url" placeholder="Link Apps Script /exec"></div>
 <div class="row"><button id="save" class="on">Lưu và đồng bộ</button></div>
 <p id="conn" role="status"></p>
@@ -91,7 +91,8 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 
 let month=today().slice(0,7), type="Chi", editing=null, last=null;
 let queue=load("queue",[]), cache=load("cache",{}), months=load("months",[month]);
-let busy=false, again=false, timer;
+let busy=false, again=false, timer, hideInc=load("hideInc",true);
+const incomeText=n=>hideInc?"*****":money(n);
 let picked=today(), calMonth=picked.slice(0,7), grp="Chung";
 const WEEK=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
 const dayName=iso=>{const d=new Date(iso+"T12:00");return WEEK[d.getDay()]+", ngày "+d.getDate()+" tháng "+(d.getMonth()+1)};
@@ -164,7 +165,7 @@ function submit(category,defaultGroup){
  const ver=uid();
  last=editing?null:{id,ver};
  push({op:editing?"edit":"add",id,ver,base:editing?editing.ver:"",row});
- toast((editing?"Đã sửa ":"Đã ghi ")+category+" "+money(a),!!last);
+ toast((editing?"Đã sửa ":"Đã ghi ")+category+" "+(type==="Thu"?incomeText(a):money(a)),!!last);
  reset();
 }
 function startEdit(r){
@@ -184,7 +185,8 @@ function render(){
  $("out").textContent=money(total(spent));
  $("chung").textContent="Chung "+money(total(spent.filter(r=>r.group==="Chung")));
  $("rieng").textContent="Riêng "+money(total(spent.filter(r=>r.group==="Riêng")));
- $("inc").textContent="Thu "+money(total(rows.filter(r=>r.type==="Thu")));
+ $("inc").textContent="Thu "+incomeText(total(rows.filter(r=>r.type==="Thu")));
+ $("eyeIcon").textContent=hideInc?"👁️":"🙈";
  $("month").replaceChildren(...[...new Set([month,...months])].sort().reverse()
   .map(m=>new Option(monthName(m),m,false,m===month)));
 
@@ -193,14 +195,15 @@ function render(){
   if(q&&!(r.category+" "+r.note+" "+r.by).toLowerCase().includes(q))continue;
   if(r.date!==day){day=r.date;const h=el("h3");
    h.append(el("span",dayName(day)),el("span",money(total(spent.filter(x=>x.date===day)))));out.push(h)}
-  const item=el("div",null,"item"),p=el("p",r.category+" "+(r.type==="Thu"?"+":"")+money(r.amount));
+  const item=el("div",null,"item"),p=el("p",r.category+" "+(r.type==="Thu"?"+"+incomeText(r.amount):money(r.amount)));
   p.append(el("small",[r.note,r.group,r.by,r.pending?"chờ gửi":""].filter(Boolean).join(" · ")));
   const ed=el("button","Sửa"),del=el("button","Xóa");
   ed.onclick=()=>startEdit(r);
-  del.onclick=()=>{if(confirm("Xóa "+r.category+" "+money(r.amount)+"?")){if(editing?.id===r.id)reset();push({op:"del",id:r.id,base:r.ver})}};
+  del.onclick=()=>{if(confirm("Xóa "+r.category+" "+(r.type==="Thu"?incomeText(r.amount):money(r.amount))+"?")){if(editing?.id===r.id)reset();push({op:"del",id:r.id,base:r.ver})}};
   item.append(p,ed,del);out.push(item);
  }
- $("list").replaceChildren(...(out.length?out:[el("p","Chưa có khoản nào.")]));
+ $("list").replaceChildren(...(out.length?out:[el("p",q&&rows.length?"Không có khoản nào khớp “"+q+"”. Xóa ô tìm kiếm để xem tất cả.":"Chưa có khoản nào.")]));
+ $("count").textContent=monthName(month)+": "+rows.length+" khoản";
 
  const byCat={},byUser={};
  for(const r of spent){byCat[r.category]=(byCat[r.category]||0)+r.amount;const u=r.by||"Chưa ghi tên";byUser[u]=(byUser[u]||0)+r.amount}
@@ -239,7 +242,8 @@ function go(page){
 function setType(t){type=t;for(const b of $("type").children)b.classList.toggle("on",b.dataset.v===t);renderCats()}
 
 $("type").onclick=e=>{if(e.target.dataset.v)setType(e.target.dataset.v)};
-$("nav").onclick=e=>{if(e.target.dataset.v)go(e.target.dataset.v)};
+$("nav").onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(v==="list"){$("search").value="";render();sync()}go(v)};
+$("eye").onclick=()=>{hideInc=!hideInc;keep("hideInc",hideInc);render()};
 $("gear").onclick=()=>go("set");
 $("save").onclick=()=>{
  const name=$("name").value.trim(),url=$("url").value.trim();
@@ -257,7 +261,6 @@ $("amt").oninput=()=>$("preview").textContent=money(amount());
 $("search").oninput=render;
 $("cancel").onclick=reset;
 $("undo").onclick=()=>{if(last){push({op:"del",id:last.id,base:last.ver});last=null;$("toast").hidden=true}};
-for(const n of [20,30,50,100,200]){const b=el("button",n+"k");b.onclick=()=>{$("amt").value=n;$("preview").textContent=money(n*1000)};$("quick").append(b)}
 
 $("name").value=load("name","");$("key").value=load("key","");$("url").value=load("url",URL_MAC_DINH);
 reset();render();
