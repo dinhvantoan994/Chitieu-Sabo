@@ -44,6 +44,7 @@ nav button{flex:1}
 #days small{color:var(--mut)}#days button{padding:0;min-height:40px}
 #days .now{border:2px solid var(--acc)}
 #eye{background:none;border:0;padding:0;min-height:32px}
+#monthly button{display:flex;justify-content:space-between;gap:8px;width:100%;margin:6px 0;font-size:13px;text-align:left}
 </style>
 </head>
 <body>
@@ -62,7 +63,7 @@ nav button{flex:1}
 <button id="cancel" hidden>Hủy sửa</button>
 </section>
 
-<section id="p-list" hidden><input id="search" type="search" autocomplete="off" name="tim-khoan" placeholder="Tìm ghi chú, danh mục, người nhập" style="width:100%;margin-top:10px"><p id="count"></p><div id="list"></div></section>
+<section id="p-list" hidden><input id="search" type="search" autocomplete="off" name="tim-khoan" placeholder="Tìm ghi chú, danh mục, người nhập" style="width:100%;margin-top:10px"><div id="monthly"></div><p id="count"></p><div id="list"></div></section>
 <section id="p-stat" hidden><div id="stats"></div></section>
 <section id="p-set" hidden>
 <h3>Cài đặt trên máy này</h3>
@@ -99,14 +100,15 @@ const dayName=iso=>{const d=new Date(iso+"T12:00");return WEEK[d.getDay()]+", ng
 const monthName=m=>"Tháng "+Number(m.slice(5))+", "+m.slice(0,4);
 
 // Dữ liệu hiển thị = bản đã tải + các thao tác đang chờ gửi
-function view(){
- const map=new Map((cache[month]||[]).map(r=>[r.id,r]));
+function allRows(){
+ const map=new Map((cache.all||[]).map(r=>[r.id,r]));
  for(const q of queue){
-  if(q.op==="del"||q.row.date.slice(0,7)!==month)map.delete(q.id);
+  if(q.op==="del")map.delete(q.id);
   else map.set(q.id,{...q.row,id:q.id,ver:q.ver,pending:true});
  }
  return [...map.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.ver.localeCompare(a.ver));
 }
+const view=()=>allRows().filter(r=>r.date.slice(0,7)===month);
 function push(op){
  queue.push({...op,opId:uid()});
  keep("queue",queue);render();sync();
@@ -127,15 +129,17 @@ async function sync(){
   const failed=d.results.filter(r=>!r.ok);
   const badIds=new Set(failed.map(r=>r.id).filter(Boolean));
   queue=queue.filter(q=>!sent.has(q.opId)&&!badIds.has(q.id));
-  cache[d.month]=d.rows;months=d.months;
+  if(d.api!==2)throw Error("Apps Script đang chạy bản cũ. Hãy dán Code.gs mới rồi triển khai Phiên bản mới");
+  cache={all:d.rows};months=[...new Set(d.rows.map(r=>r.date.slice(0,7)).concat(today().slice(0,7)))];
   keep("queue",queue);keep("cache",cache);keep("months",months);
-  $("state").textContent=$("conn").textContent="Đã đồng bộ";
+  $("state").textContent="Đã đồng bộ";
+  $("conn").textContent="Đã đồng bộ: Sheet có "+d.total+" dòng, máy này xem được "+d.rows.length+".";
   if(failed.length)toast(failed[0].error);
   if(queue.length)again=true;
   render();
  }catch(e){
   $("state").textContent="Chưa đồng bộ ("+queue.length+" chờ)";
-  $("conn").textContent="Lỗi: "+e.message+". Kiểm tra mạng, mã nhóm, link và quyền truy cập của bản triển khai.";
+  $("count").textContent=$("conn").textContent="Lỗi: "+e.message+". Kiểm tra mạng, mã nhóm, link và quyền truy cập của bản triển khai.";
  }
  busy=false;
  if(again)sync();
@@ -204,6 +208,14 @@ function render(){
  }
  $("list").replaceChildren(...(out.length?out:[el("p",q&&rows.length?"Không có khoản nào khớp “"+q+"”. Xóa ô tìm kiếm để xem tất cả.":"Chưa có khoản nào.")]));
  $("count").textContent=monthName(month)+": "+rows.length+" khoản";
+
+ const every=allRows();
+ $("monthly").replaceChildren(...[...new Set([month,...months])].sort().reverse().map(m=>{
+  const list=every.filter(r=>r.date.slice(0,7)===m);
+  const b=el("button",null,m===month?"on":"");
+  b.append(el("strong",monthName(m)),el("span","Chi "+money(total(list.filter(r=>r.type==="Chi")))+" · Thu "+incomeText(total(list.filter(r=>r.type==="Thu")))));
+  b.onclick=()=>{month=m;$("search").value="";render()};return b;
+ }));
 
  const byCat={},byUser={};
  for(const r of spent){byCat[r.category]=(byCat[r.category]||0)+r.amount;const u=r.by||"Chưa ghi tên";byUser[u]=(byUser[u]||0)+r.amount}
